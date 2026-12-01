@@ -1,0 +1,432 @@
+mongo id:karunamehra032_db_user
+GLfmaOlgH2QUogo9
+
+
+# Build a Complete MERN Wholesale Distribution & Order Management System
+
+Act as a senior full-stack MERN developer and business analyst.
+
+I want you to build a complete, functional wholesale distribution management web application. This is not just a UI design or prototype. I want to see how the complete business works from frontend to backend and database.
+
+## 1. Main objective
+
+Build a system for a wholesale/distribution company where:
+
+- Admin manages products, inventory, customers, salesmen, suppliers, orders, invoices and payments.
+- Salesmen visit assigned shopkeepers and book orders.
+- Shopkeepers receive their orders and invoices.
+- Admin manages order approval, stock, dispatch and delivery.
+- The company purchases products from suppliers and increases inventory after receiving goods.
+- All important business actions update the database correctly.
+
+**Priority:** Business logic, correct data relationships, working APIs and complete workflows are more important than beautiful UI.
+
+Do not create fake buttons, static dashboards or frontend-only functionality.
+
+## 2. Technology stack
+
+Use:
+
+### Frontend
+- React.js
+- TypeScript
+- Vite
+- React Router
+- Axios
+- Tailwind CSS or simple CSS
+- React Hook Form or suitable form handling
+
+### Backend
+- Node.js
+- Express.js
+- TypeScript
+- MongoDB
+- Mongoose
+- JWT authentication
+- bcrypt for password hashing
+
+Use a clean, maintainable project structure.
+
+## 3. User roles and permissions
+
+Use one `users` collection with a role field.
+
+Roles:
+
+- `admin`
+- `salesman`
+- `customer`
+
+Do not create separate admin, salesman and customer login collections.
+
+### Admin
+Admin can:
+- Manage products and inventory
+- Create and manage salesmen
+- Create and manage customers
+- Assign customers to salesmen
+- Manage suppliers
+- Approve or reject orders
+- Manage purchase orders
+- Dispatch and deliver orders
+- Generate invoices
+- View payments and reports
+
+### Salesman
+Salesman can:
+- Login to their own dashboard
+- View only assigned customers
+- View product catalog and available stock
+- Create orders for assigned customers
+- View their own orders and order status
+- View order receipts
+
+### Customer
+Customer can:
+- Login
+- View their own orders
+- View order status
+- View sales invoices
+- View payment history
+- View outstanding balance
+
+Enforce permissions on the backend, not only by hiding frontend buttons.
+
+## 4. Database design
+
+Design MongoDB collections based on data type and business purpose.
+
+Use these collections where appropriate:
+
+### users
+Common login and profile information with role.
+
+### products
+Product name, SKU, description, purchase price, selling price, tax rate and active status.
+
+### inventory
+Product ID, warehouse ID if required, physical quantity and reserved quantity.
+
+### customers
+Shopkeeper/business details, address, contact information and assigned salesman.
+
+### suppliers
+Supplier business details and contact information.
+
+### orders
+Customer ID, salesman ID, order items, quantity, price snapshot, subtotal, tax, total, status and timestamps.
+
+### salesInvoices
+Invoice number, order ID, customer ID, invoice items, tax, total and invoice status.
+
+### payments
+Invoice ID, customer ID, amount, payment method, payment date and reference.
+
+### purchaseOrders
+Supplier ID, product items, quantities, purchase prices and purchase order status.
+
+### purchaseInvoices
+Supplier invoice number, purchase order ID, items, total and invoice details.
+
+### stockMovements
+Record every stock increase or decrease with product ID, quantity, movement type, reference and user who performed the action.
+
+Do not create unnecessary collections for every status or role.
+
+Use ObjectId references between related documents. Add proper indexes and unique constraints where required.
+
+## 5. Business workflow 1: Product and inventory
+
+Admin creates a product with:
+- Product name
+- SKU
+- Purchase price
+- Selling price
+- Tax rate
+- Initial stock
+
+Backend should:
+1. Validate all fields.
+2. Check SKU uniqueness.
+3. Create the product.
+4. Create inventory for the product.
+5. Record opening stock in stock movements.
+
+Product and inventory creation should be handled safely so incomplete data is not created.
+
+Product details and current inventory must remain separate.
+
+## 6. Business workflow 2: Customer and salesman
+
+Admin creates a customer and assigns a salesman.
+
+A salesman must only access customers assigned to them.
+
+Admin can change the assignment later.
+
+## 7. Business workflow 3: Sales order
+
+Salesman selects an assigned customer and adds products to an order.
+
+The order should contain:
+- Customer
+- Salesman
+- Product items
+- Quantity
+- Product price at the time of order
+- Tax
+- Total amount
+- Order status
+
+When an order is booked:
+- Create an order with `pending` status.
+- Generate an order receipt or confirmation.
+- Show the order in the admin dashboard.
+- Do not automatically create a sales invoice.
+- Do not immediately reduce physical inventory.
+
+Store the product price snapshot in the order so future product price changes do not change old orders.
+
+## 8. Business workflow 4: Order approval and stock
+
+Admin opens a pending order and checks stock.
+
+Admin can:
+- Approve the order
+- Reject the order
+- Optionally approve a partial quantity if implemented clearly
+
+When an order is approved:
+- Check available stock.
+- Reserve the required quantity.
+- Increase reserved quantity in inventory.
+- Update order status.
+
+Available stock:
+
+`physical quantity - reserved quantity`
+
+Prevent two orders from reserving the same available stock.
+
+Use MongoDB transactions where supported for critical stock operations. If transactions are unavailable, implement safe validation and document the limitation.
+
+When an order is rejected or cancelled, release any reserved stock.
+
+## 9. Business workflow 5: Dispatch and delivery
+
+Admin or warehouse staff can dispatch an approved order.
+
+When dispatched:
+- Reduce physical inventory quantity.
+- Release the reserved quantity.
+- Record a stock movement.
+- Update order status to `dispatched`.
+- Store dispatch date and shipment details.
+
+When delivered:
+- Update order status to `delivered`.
+- Store delivery date and confirmation.
+
+Do not reduce inventory twice.
+
+## 10. Business workflow 6: Sales invoice and payment
+
+Generate a sales invoice according to the configured business rule, preferably after dispatch or at the appropriate confirmed stage.
+
+Sales invoice is issued by the company to the shopkeeper.
+
+Invoice should contain:
+- Unique invoice number
+- Customer details
+- Order reference
+- Product items
+- Quantity and price
+- Tax
+- Total amount
+- Invoice date
+
+Allow:
+- Full payment
+- Partial payment
+- Multiple payments against one invoice
+
+Calculate:
+- Total paid
+- Outstanding balance
+- Payment status: `unpaid`, `partial`, `paid`
+
+Never allow payment greater than the outstanding amount unless an explicit credit/advance payment feature is implemented.
+
+## 11. Business workflow 7: Purchase from supplier
+
+Admin creates a purchase order for a supplier.
+
+Purchase order statuses:
+- `draft`
+- `ordered`
+- `partially_received`
+- `received`
+- `cancelled`
+
+When goods are received:
+- Increase physical inventory.
+- Record stock movement.
+- Update received quantity.
+- Generate or record the supplier purchase invoice.
+
+Purchase invoice is issued by the supplier to the company.
+
+Keep purchase invoice and sales invoice separate because they represent different business transactions.
+
+## 12. Dashboards
+
+### Admin dashboard
+Show real database values:
+- Total products
+- Total customers
+- Total salesmen
+- Pending orders
+- Approved orders
+- Dispatched orders
+- Low-stock products
+- Total sales
+- Outstanding payments
+
+### Salesman dashboard
+Show:
+- Assigned customers
+- Orders booked
+- Pending orders
+- Delivered orders
+- Recent orders
+
+### Customer dashboard
+Show:
+- My orders
+- Order status
+- My invoices
+- Payment history
+- Outstanding balance
+
+All dashboard values must come from backend APIs.
+
+## 13. Frontend requirements
+
+Create a clean and simple responsive interface.
+
+Include:
+- Login page
+- Role-based navigation
+- Dashboard
+- Product list and product form
+- Inventory page
+- Customer list and customer form
+- Salesman management
+- Order creation page
+- Order details page
+- Order approval page
+- Dispatch page
+- Sales invoice page
+- Payment page
+- Supplier page
+- Purchase order page
+- Purchase invoice page
+
+Use loading states, validation messages, error messages, success notifications and empty states.
+
+Every button and form must perform its intended action.
+
+## 14. Backend requirements
+
+Use a clean structure such as:
+
+- routes
+- controllers
+- services
+- models
+- middleware
+- validators
+- utils
+
+Implement:
+- Authentication
+- Role-based authorization
+- Request validation
+- Central error handling
+- Pagination and search
+- Proper HTTP status codes
+- Secure password handling
+- Environment variables
+- Database connection handling
+
+Keep business logic in service functions instead of writing everything inside route handlers.
+
+## 15. Testing and working demo
+
+Create seed data with:
+- 1 admin
+- 2 salesmen
+- 5 customers
+- 5 products
+- Initial inventory
+- 2 suppliers
+
+Provide demo login credentials in the README.
+
+Test the complete workflow:
+
+1. Admin logs in.
+2. Admin creates a product and initial stock.
+3. Admin creates a customer and assigns a salesman.
+4. Salesman logs in and books an order.
+5. Admin sees the pending order.
+6. Admin approves the order.
+7. Inventory stock gets reserved.
+8. Admin dispatches the order.
+9. Physical inventory updates correctly.
+10. Sales invoice is generated.
+11. Customer makes partial payment.
+12. Invoice shows remaining balance.
+13. Customer logs in and sees their order and invoice.
+14. Admin creates a purchase order.
+15. Goods are received and inventory increases.
+
+Also test:
+- Insufficient stock
+- Duplicate SKU
+- Unauthorized user access
+- Invalid quantity
+- Order cancellation
+- Duplicate dispatch prevention
+- Duplicate payment prevention
+
+## 16. Final deliverables
+
+I want:
+
+1. Complete frontend source code
+2. Complete backend source code
+3. MongoDB schemas and relationships
+4. API routes and examples
+5. Seed script
+6. `.env.example`
+7. README with installation and run instructions
+8. Demo credentials
+9. Test cases
+10. A clear explanation of how each business flow works
+
+## Important instructions
+
+- First inspect the project folder and existing code.
+- If the project is empty, create the complete project structure.
+- Implement the application in small working modules.
+- Do not stop after creating the UI.
+- Do not leave TODOs or fake functionality for core workflows.
+- Do not hardcode dashboard data.
+- Do not skip backend validation.
+- Do not create separate collections for each user role.
+- Do not automatically reduce physical stock when an order is merely booked.
+- Explain important business decisions in the README.
+- Run the application, fix errors and test the main workflows before declaring it complete.
+
+At the end, give me a simple explanation of how to run the project and demonstrate the complete workflow from login to order delivery and payment.
